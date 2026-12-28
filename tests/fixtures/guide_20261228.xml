@@ -1,0 +1,237 @@
+<?xml version='1.0' encoding='utf-8'?>
+<radiko>
+	<ttl>1800</ttl>
+	<srvtime>1798421588</srvtime>
+	<stations>
+
+	
+		<station id="TBS">
+		<name>TBSラジオ</name>
+
+		
+			<progs>
+				<date>20261228</date>
+				
+					<prog id="14391439" master_id="" ft="20261228050000" to="20261228063000" ftl="0500" tol="0630" dur="5400">
+						<title>大島由香里 BRAND-NEW MORNING</title>
+						<url>https://www.tbsradio.jp/bn/</url>
+						<url_link>https://www.tbsradio.jp/bn/?x11=_(radiko-uid)</url_link>
+						<failed_record>0</failed_record>
+						<ts_in_ng>0</ts_in_ng>
+						<tsplus_in_ng>0</tsplus_in_ng>
+						<ts_out_ng>0</ts_out_ng>
+						<tsplus_out_ng>0</tsplus_out_ng>
+						<desc />
+						<info>まだ眠たいあなた、朝ごはんの支度をしているあなた、お仕事に向かうあなた向けて、新しく始まる1日を笑顔で頑張れるように応援します！&lt;br&gt;
+新しく始まる1日を笑顔で、元気に、HAPPYに過ごしませんか？&lt;br&gt;
+誰かの声に耳を傾け、誰かの頑張りを応援する番組です。&lt;br&gt;&lt;br&gt;
+
+◇今週は大島由香里が冬休みのため、けさはTBSラジオ「プチ鹿島赤坂タイムス」でもお馴染みのフリーアナウンサー・西川あやのさんがパーソナリティを務めます。&lt;br&gt;
+2026年に話題にあがった”アリナシ論争”で、西川あやのさんの独自の視点と、リスナーからのご意見で決着をつけるのか？！気になる天気予報、占いもあります！&lt;br&gt;&lt;br&gt;
+
+メール：&lt;a href="mailto:bn@tbs.co.jp"&gt;&lt;u&gt;bn@tbs.co.jp&lt;/u&gt;&lt;/a&gt;&lt;br&gt;
+X（旧Twitter）：&lt;a href="https://twitter.com/brand_new_tbs" target="_blank"&gt;&lt;u&gt;@brand_new_tbs&lt;/u&gt;&lt;/a&gt;&lt;br&gt;
+instagram：&lt;a href="https://www.instagram.com/brand_new_morning_tbs/" target="_blank"&gt;&lt;u&gt;brand_new_morning_tbs&lt;/u&gt;&lt;/a&gt;&lt;br /&gt;
+TBSラジオショッピング：0120-234-954</info>
+						<pfm>西川あやの</pfm>
+						<img>https://program-static.cf.radiko.jp/g0fnxbakjq.jpg</img>
+						<tag><item><name>大島由香里</name></item><item><name>健康</name></item><item><name>朝のニュースを効率良く</name></item></tag>
+						<genre />
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14391440" master_id="" ft="20261228063000" to="20261228083000" ftl="0630" tol="0830" dur="7200">
+						<title>森本毅郎・スタンバイ！</title>
+						<url>https://www.tbsradio.jp/stand-by/</url>
+						<url_link>https://www.tbsradio.jp/stand-by/?x11=_(radiko-uid)</url_link>
+						<failed_record>0</failed_record>
+						<ts_in_ng>0</ts_in_ng>
+						<tsplus_in_ng>0</tsplus_in_ng>
+						<ts_out_ng>0</ts_out_ng>
+						<tsplus_out_ng>0</tsplus_out_ng>
+						<desc />
+						<info>聴く朝刊&lt;br&gt;
+小笠原亘TBSアナウンサーが最新ニュースをお届けします。&lt;br&gt;
+◆年末恒例　座談会&lt;br&gt;
+◆「日本全国8時です」は各曜日のコメンテーターによる傑作選をお送りします。&lt;br&gt;&lt;br&gt;
+
+ハッシュタグは「#TBSスタンバイ」&lt;br&gt;
+X（旧Twitter）：&lt;a href="https://twitter.com/standby954" target="_blank"&gt;&lt;u&gt;@standby954&lt;/u&gt;&lt;/a&gt;&lt;br&gt;
+メール：&lt;a href="mailto:stand-by@tbs.co.jp"&gt;stand-by@tbs.co.jp&lt;/a&gt;&lt;br&gt;
+受付FAX番号：03-5562-0954&lt;br&gt;</info>
+						<pfm>小笠原亘（TBSアナウンサー）</pfm>
+						<img>https://program-static.cf.radiko.jp/hm8o073yys.jpg</img>
+						<tag><item><name>森本毅郎</name></item><item><name>遠藤泰子</name></item><item><name>TBSスタンバイ</name></item><item><name>朝のニュースを効率良く</name></item></tag>
+						<genre><personality id="C001"><name>アナウンサー</name></personality><program id="P001"><name>ニュース/天気/交通</name></program></genre>
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14391441" master_id="" ft="20261228083000" to="20261228100000" ftl="0830" tol="1000" dur="5400">
+						<title>パンサー向井の#ふらっと (1)</title>
+						<url>https://www.tbsradio.jp/flat/</url>
+						<url_link>https://www.tbsradio.jp/flat/?x11=_(radiko-uid)</url_link>
+						<failed_record>0</failed_record>
+						<ts_in_ng>0</ts_in_ng>
+						<tsplus_in_ng>0</tsplus_in_ng>
+						<ts_out_ng>0</ts_out_ng>
+						<tsplus_out_ng>0</tsplus_out_ng>
+						<desc />
+						<info>「いつもの朝を、ワクワクする朝に」をコンセプトに、聴くだけで思わず笑っちゃうバラエティエンタメプログラムをお届け！仕事や家事・育児など、朝から忙しい皆さんにも活力を！“きょうも一日頑張ろう！”のキッカケは、『パンサー向井の#ふらっと』でどうぞ！&lt;br /&gt;
+&lt;br /&gt;
+◇月曜パートナー、今週はヒャダイン！&lt;br /&gt;
+&lt;br /&gt;
+◆9時台　ゲストコーナー「ふらっとおいでよ！」&lt;br /&gt;
+M-1グランプリ2026・ファイナリスト、しんみの永田敬介さんと森本しんたろうさんが登場！&lt;br /&gt;
+&lt;br /&gt;
+◆10時台　「月曜のはけぐち」年末総決算SP&lt;br /&gt;
+日常のモヤモヤ・イライラ、本当は褒めてほしい「私のプチ自慢」、電波を借りて、あの人に届け「大きな声で褒めたい」、これって私だけ？「本音で聞きたい、私の持論」など、大きな声で吐き出したいことなど、何でも吐き出して！&lt;br /&gt;
+&lt;br /&gt;
+LINEは&lt;a href="https://page.line.me/926wczti?openQrModal=true" target="_blank"&gt;&lt;u&gt;コチラ！&lt;/u&gt;&lt;/a&gt;&lt;br /&gt;
+X（旧Twitter）：&lt;a href="https://twitter.com/flat954" target="_blank"&gt;&lt;u&gt;@flat954&lt;/u&gt;&lt;/a&gt;&lt;br&gt;
+instagram：&lt;a href="https://www.instagram.com/flat_954/" target="_blank"&gt;&lt;u&gt;flat_954&lt;/u&gt;&lt;/a&gt;&lt;br /&gt;
+メール：&lt;a href="mailto:flat954@tbs.co.jp"&gt;&lt;u&gt;flat954@tbs.co.jp&lt;/u&gt;&lt;/a&gt;</info>
+						<pfm>向井慧（パンサー） / ヒャダイン　ゲスト：しんみ（お笑いコンビ）</pfm>
+						<img>https://program-static.cf.radiko.jp/s1sjrz1ygq.jpg</img>
+						<tag><item><name>ふらっと954</name></item></tag>
+						<genre><personality id="C009"><name>芸人</name></personality><program id="P007"><name>トーク</name></program></genre>
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14391441" master_id="" ft="20261228100000" to="20261228110000" ftl="1000" tol="1100" dur="3600">
+						<title>パンサー向井の#ふらっと (2)</title>
+						<url>https://www.tbsradio.jp/flat/</url>
+						<url_link>https://www.tbsradio.jp/flat/?x11=_(radiko-uid)</url_link>
+						<failed_record>0</failed_record>
+						<ts_in_ng>0</ts_in_ng>
+						<tsplus_in_ng>0</tsplus_in_ng>
+						<ts_out_ng>0</ts_out_ng>
+						<tsplus_out_ng>0</tsplus_out_ng>
+						<desc />
+						<info>「いつもの朝を、ワクワクする朝に」をコンセプトに、聴くだけで思わず笑っちゃうバラエティエンタメプログラムをお届け！仕事や家事・育児など、朝から忙しい皆さんにも活力を！“きょうも一日頑張ろう！”のキッカケは、『パンサー向井の#ふらっと』でどうぞ！&lt;br /&gt;
+&lt;br /&gt;
+◇月曜パートナー、今週はヒャダイン！&lt;br /&gt;
+&lt;br /&gt;
+◆9時台　ゲストコーナー「ふらっとおいでよ！」&lt;br /&gt;
+M-1グランプリ2026・ファイナリスト、しんみの永田敬介さんと森本しんたろうさんが登場！&lt;br /&gt;
+&lt;br /&gt;
+◆10時台　「月曜のはけぐち」年末総決算SP&lt;br /&gt;
+日常のモヤモヤ・イライラ、本当は褒めてほしい「私のプチ自慢」、電波を借りて、あの人に届け「大きな声で褒めたい」、これって私だけ？「本音で聞きたい、私の持論」など、大きな声で吐き出したいことなど、何でも吐き出して！&lt;br /&gt;
+&lt;br /&gt;
+LINEは&lt;a href="https://page.line.me/926wczti?openQrModal=true" target="_blank"&gt;&lt;u&gt;コチラ！&lt;/u&gt;&lt;/a&gt;&lt;br /&gt;
+X（旧Twitter）：&lt;a href="https://twitter.com/flat954" target="_blank"&gt;&lt;u&gt;@flat954&lt;/u&gt;&lt;/a&gt;&lt;br&gt;
+instagram：&lt;a href="https://www.instagram.com/flat_954/" target="_blank"&gt;&lt;u&gt;flat_954&lt;/u&gt;&lt;/a&gt;&lt;br /&gt;
+メール：&lt;a href="mailto:flat954@tbs.co.jp"&gt;&lt;u&gt;flat954@tbs.co.jp&lt;/u&gt;&lt;/a&gt;</info>
+						<pfm>向井慧（パンサー） / ヒャダイン　ゲスト：しんみ（お笑いコンビ）</pfm>
+						<img>https://program-static.cf.radiko.jp/s1sjrz1ygq.jpg</img>
+						<tag><item><name>ふらっと954</name></item></tag>
+						<genre><personality id="C009"><name>芸人</name></personality><program id="P007"><name>トーク</name></program></genre>
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					</progs>
+		
+
+		</station>
+	
+		<station id="JOAK">
+		<name>NHK AM（東京）</name>
+
+		
+			<progs>
+				<date>20261228</date>
+				
+					<prog id="14410080" master_id="" ft="20261228050000" to="20261228055500" ftl="0500" tol="0555" dur="3300">
+						<title>マイあさ！５時台ニュース・気象情報／たより：北海道・千葉／健康ライフ／何の日</title>
+						<url>https://www.nhk.jp/p/my-asa/rs/J8792PY43V/</url>
+						<url_link />
+						<failed_record>0</failed_record>
+						<ts_in_ng>2</ts_in_ng>
+						<tsplus_in_ng>2</tsplus_in_ng>
+						<ts_out_ng>2</ts_out_ng>
+						<tsplus_out_ng>2</tsplus_out_ng>
+						<desc />
+						<info>「マイあさ！」月曜５時台　▽ニュース・気象情報▽たより（北海道）▽何の日▽アンコール健康ライフ「歴史上の人物を診る　豊臣秀長」▽たより（千葉）&lt;br&gt;&lt;br&gt;「マイあさ！」月曜５時台　▼キャスター：上野速人・福島佑理　▼気象予報士：伊藤みゆき　▽ニュース・気象情報▽たより「地域文芸誌『江さ草（えさしそう）』－５０年、２００号で終刊－」室谷元男（北海道）▽何の日▽アンコール健康「歴史上の人物を診る　大河ドラマ『豊臣兄弟！』（１）豊臣秀長」早川智（日本大学　総合科学研究所　教授）▽たより「つるつるとした銚子の伊達巻ずし」淺川理沙（千葉）</info>
+						<pfm>上野速人(キャスター)/福島佑理(キャスター)/原口雅臣(アナウンサー)/伊藤みゆき(アナウンサー)/室谷元男(リポーター)/淺川理沙(リポーター)/早川智(出演)/星川幸(きき手)</pfm>
+						<img>https://program-static.cf.radiko.jp/s0ynu3nqlc.jpg</img>
+						<tag />
+						<genre />
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14410081" master_id="" ft="20261228055500" to="20261228060000" ftl="0555" tol="0600" dur="300">
+						<title>気象情報（関東甲信越）</title>
+						<url />
+						<url_link />
+						<failed_record>0</failed_record>
+						<ts_in_ng>2</ts_in_ng>
+						<tsplus_in_ng>2</tsplus_in_ng>
+						<ts_out_ng>2</ts_out_ng>
+						<tsplus_out_ng>2</tsplus_out_ng>
+						<desc />
+						<info />
+						<pfm />
+						<img>https://program-static.cf.radiko.jp/yb94fp3r0p.jpg</img>
+						<tag />
+						<genre />
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14410082" master_id="" ft="20261228060000" to="20261228062500" ftl="0600" tol="0625" dur="1500">
+						<title>マイあさ！６時台前半　ニュース・気象情報／ワールドリポート：中国総局／何の日</title>
+						<url>https://www.nhk.jp/p/my-asa/rs/J8792PY43V/</url>
+						<url_link />
+						<failed_record>0</failed_record>
+						<ts_in_ng>2</ts_in_ng>
+						<tsplus_in_ng>2</tsplus_in_ng>
+						<ts_out_ng>2</ts_out_ng>
+						<tsplus_out_ng>2</tsplus_out_ng>
+						<desc />
+						<info>『マイあさ！』月曜６時台前半　▽ニュース・気象情報　▽ワールドリポート：中国総局　▽きょうは何の日&lt;br&gt;&lt;br&gt;『マイあさ！』月曜６時台前半　▼キャスター：上野速人・福島佑理　▼気象予報士：伊藤みゆき　▽ニュース・気象情報　▽ワールドリポート「日中関係　中国の対日姿勢と今後の見通し」為井　貴規（中国総局　記者）　▽きょうは何の日　☆『マイあさ！』はＷＥＢ「ＮＨＫＯＮＥ　らじる★らじる」で生配信。聴き逃しサービスも実施中です。</info>
+						<pfm>上野速人(キャスター)/福島佑理(キャスター)/原口雅臣(アナウンサー)/伊藤みゆき(アナウンサー)/為井貴規(リポーター)</pfm>
+						<img>https://program-static.cf.radiko.jp/s0ynu3nqlc.jpg</img>
+						<tag />
+						<genre />
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					<prog id="14410083" master_id="" ft="20261228062500" to="20261228063000" ftl="0625" tol="0630" dur="300">
+						<title>ニュース・気象情報・交通情報（関東甲信越）</title>
+						<url />
+						<url_link />
+						<failed_record>0</failed_record>
+						<ts_in_ng>2</ts_in_ng>
+						<tsplus_in_ng>2</tsplus_in_ng>
+						<ts_out_ng>2</ts_out_ng>
+						<tsplus_out_ng>2</tsplus_out_ng>
+						<desc />
+						<info />
+						<pfm />
+						<img>https://program-static.cf.radiko.jp/yb94fp3r0p.jpg</img>
+						<tag />
+						<genre />
+						<metas>
+<meta name="twitter" value="#radiko" />
+						</metas>
+					</prog>
+				
+					</progs>
+		
+
+		</station>
+	
+		</stations>
+</radiko>

@@ -1,0 +1,10 @@
+[Unit]
+Description=radirec メンテナンス再起動の判定 04:00〜06:30 の30分ごと (%i)
+
+[Timer]
+OnCalendar=*-*-* 04..06:00,30:00 Asia/Tokyo
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

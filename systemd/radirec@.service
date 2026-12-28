@@ -1,0 +1,19 @@
+[Unit]
+Description=radirec - radiko / らじる★らじる 自動録音 (%i)
+Wants=network-online.target
+After=network-online.target time-sync.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=/home/%i/radirec
+ExecStart=/home/%i/radirec/.venv/bin/radirec run
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+Environment=TZ=Asia/Tokyo
+TimeoutStopSec=30
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=radirec メンテナンス再起動（録音していないときだけ） (%i)
+
+[Service]
+Type=oneshot
+# 1日1回だけ: 起動から6時間未満ならスキップ（同じ朝の2回目以降は再起動しない）
+ExecCondition=/bin/sh -c 'test "$(cut -d. -f1 /proc/uptime)" -ge 21600'
+# 録音中・アップロード中・30分以内に録音開始ならスキップ（次の30分後に再判定）
+# HOME を明示しないと root の HOME で設定・DB を探してしまう
+ExecCondition=/usr/sbin/runuser -u %i -- /usr/bin/env HOME=/home/%i /home/%i/radirec/.venv/bin/radirec idle-check --window-min 30 --notify
+ExecStart=/usr/bin/systemctl reboot

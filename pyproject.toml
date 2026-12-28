@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "radirec"
+version = "0.1.0"
+description = "radiko / NHKらじる★らじる 自動録音 + Googleドライブ保存 + Slack操作"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.31",
+  "mutagen>=1.47",
+  "slack-bolt>=1.18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov>=5"]
+
+[project.scripts]
+radirec = "radirec.main:main"
+
+[tool.setuptools.packages.find]
+include = ["radirec*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

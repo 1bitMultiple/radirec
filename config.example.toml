@@ -1,0 +1,37 @@
+# radirec 設定ファイル
+# ~/.config/radirec/config.toml にコピーして chmod 600 してください
+
+[radiko]
+area = "JP13"            # 番組表のエリア（JP13=東京）
+# radiko プレミアム（エリアフリー）を使う場合のみ設定
+mail = ""
+password = ""
+
+[nhk]
+use_radiru = true        # NHK (JOAK / JOAK-FM) はらじる★らじるから録音する
+area = "tokyo"           # sapporo / sendai / tokyo / nagoya / osaka / hiroshima / matsuyama / fukuoka
+
+[recording]
+work_dir = "~/radirec/work"   # 録音中・アップロード待ちファイルの置き場所
+margin_before_sec = 60        # 開始前の余裕
+margin_after_sec = 60         # 終了後の余裕
+ffmpeg = "ffmpeg"
+max_retries = 5               # 配信が途切れたときの再接続回数
+
+[upload]
+enabled = true
+rclone = "rclone"
+remote = "gdrive:/radiko/raspberrypi"   # rclone のリモート名:パス
+
+[storage]
+db_path = "~/radirec/radirec.db"
+
+[guide]
+refresh_interval_min = 60    # 番組表を取り直してキーワード照合する間隔
+days = 7                     # 何日先まで照合するか（1〜7）
+
+[slack]
+bot_token = ""               # xoxb-...（OAuth & Permissions の Bot User OAuth Token）
+app_token = ""               # xapp-...（Basic Information > App-Level Tokens、connections:write）
+channel = "#radiko"          # 通知先チャンネル（ボットを招待しておく）
+notify_time = "20:00"        # 明日の録音予定を通知する時刻

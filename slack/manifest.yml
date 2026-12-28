@@ -1,0 +1,24 @@
+display_information:
+  name: radirec
+  description: radiko / らじる★らじる 録音予約
+  background_color: "#2c2d30"
+features:
+  bot_user:
+    display_name: radirec
+    always_online: true
+  slash_commands:
+    - command: /radirec
+      description: 番組表・検索・録音予約
+      usage_hint: "guide TBS 明日 | search 伊集院 | list | kw add 語"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write
+      - commands
+settings:
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false
