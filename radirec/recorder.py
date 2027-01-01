@@ -7,10 +7,11 @@ import logging
 import subprocess
 import time as time_mod
 import xml.etree.ElementTree as ET
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 import requests
 
@@ -152,24 +153,29 @@ class RadikoClient:
         res2 = self._session.get(
             RADIKO_AUTH2_URL, headers=headers, params=params, timeout=HTTP_TIMEOUT_SEC
         )
+        # auth2 の応答は charset なしの UTF-8（requests の .text だと ISO-8859-1 で化ける）
+        body = res2.content.decode("utf-8", errors="replace").strip()
         if res2.status_code != 200:
-            raise RecordError(f"radiko auth2 失敗: HTTP {res2.status_code} {res2.text.strip()}")
-        logger.info("radiko 認証成功: %s", res2.text.strip())
+            raise RecordError(f"radiko auth2 失敗: HTTP {res2.status_code} {body}")
+        logger.info("radiko 認証成功: %s", body)
         return token
 
-    def stream_source(self, station_id: str) -> StreamSource:
+    @contextmanager
+    def open_stream(self, station_id: str) -> Iterator[StreamSource]:
+        """認証済みの配信を返す。プレミアムはエリアフリーの権限がログイン中だけ有効なので、
+        with を抜ける（録音が終わる）までログアウトしない."""
         session_id = self.login() if self._config.has_premium else ""
         try:
             token = self.authorize(session_id)
+            res = self._session.get(
+                RADIKO_STREAM_URL.format(station=station_id), timeout=HTTP_TIMEOUT_SEC
+            )
+            res.raise_for_status()
+            url = select_radiko_stream(res.content, areafree=self._config.has_premium)
+            yield StreamSource(url, (("X-Radiko-AuthToken", token),))
         finally:
             if session_id:
                 self.logout(session_id)
-        res = self._session.get(
-            RADIKO_STREAM_URL.format(station=station_id), timeout=HTTP_TIMEOUT_SEC
-        )
-        res.raise_for_status()
-        url = select_radiko_stream(res.content, areafree=self._config.has_premium)
-        return StreamSource(url, (("X-Radiko-AuthToken", token),))
 
 
 class NhkClient:
@@ -177,14 +183,16 @@ class NhkClient:
         self._config = config
         self._session = session
 
-    def stream_source(self, station_id: str) -> StreamSource:
+    @contextmanager
+    def open_stream(self, station_id: str) -> Iterator[StreamSource]:
+        """らじる★らじるはログイン不要。RadikoClient と同じく with で使う."""
         tag = NHK_STATION_TAGS.get(station_id)
         if tag is None:
             raise RecordError(f"らじる★らじるに対応していない局です: {station_id}")
         res = self._session.get(NHK_CONFIG_URL, timeout=HTTP_TIMEOUT_SEC)
         res.raise_for_status()
         url = parse_nhk_stream_url(res.content, self._config.area, tag)
-        return StreamSource(url, input_options=NHK_INPUT_OPTIONS)
+        yield StreamSource(url, input_options=NHK_INPUT_OPTIONS)
 
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
@@ -209,18 +217,18 @@ class Recorder:
         self._now = now_fn
         self._sleep = sleep_fn
 
-    def _resolve(self, station_id: str) -> StreamSource:
+    def _open_stream(self, station_id: str) -> AbstractContextManager[StreamSource]:
         if self._use_radiru and station_id in NHK_STATION_TAGS:
-            return self._nhk.stream_source(station_id)
-        return self._radiko.stream_source(station_id)
+            return self._nhk.open_stream(station_id)
+        return self._radiko.open_stream(station_id)
 
     def _record_part(self, station_id: str, seconds: int, part: Path) -> None:
-        source = self._resolve(station_id)
-        cmd = build_ffmpeg_cmd(self._config.ffmpeg, source, seconds, part)
-        logger.info("録音開始 %s %d秒 -> %s", station_id, seconds, part)
-        result = self._run(
-            cmd, capture_output=True, text=True, timeout=seconds + FFMPEG_EXTRA_TIMEOUT_SEC
-        )
+        with self._open_stream(station_id) as source:
+            cmd = build_ffmpeg_cmd(self._config.ffmpeg, source, seconds, part)
+            logger.info("録音開始 %s %d秒 -> %s", station_id, seconds, part)
+            result = self._run(
+                cmd, capture_output=True, text=True, timeout=seconds + FFMPEG_EXTRA_TIMEOUT_SEC
+            )
         stderr_tail = result.stderr.strip()[-500:]
         if stderr_tail:
             logger.debug("ffmpeg 出力: %s", stderr_tail)

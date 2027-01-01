@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import logging
+
 import pytest
 
 from radirec.config import NhkConfig, RadikoConfig, RecordingConfig
@@ -75,7 +77,8 @@ def test_build_ffmpeg_cmd_includes_headers_and_duration(tmp_path: Path):
 
 def test_radiko_stream_source_without_premium():
     session = radiko_session()
-    source = RadikoClient(RadikoConfig(), session).stream_source("TBS")  # type: ignore[arg-type]
+    with RadikoClient(RadikoConfig(), session).open_stream("TBS") as source:  # type: ignore[arg-type]
+        pass
 
     assert source.url.endswith("type=b")
     assert source.headers == (("X-Radiko-AuthToken", "TOKEN"),)
@@ -89,19 +92,50 @@ def test_radiko_premium_login_passes_session_and_logs_out():
         content=b"{}", json_body={"radiko_session": "SESS", "areafree": "1"})})
     config = RadikoConfig(mail="m@example.com", password="pw")
 
-    source = RadikoClient(config, session).stream_source("TBS")  # type: ignore[arg-type]
+    with RadikoClient(config, session).open_stream("TBS") as source:  # type: ignore[arg-type]
+        # エリアフリーの権限はログイン中だけ有効なので、録音中はログアウトしない
+        assert not any("logout" in c[1] for c in session.calls)
 
     assert source.url.endswith("type=c")
     auth2 = next(c for c in session.calls if "auth2" in c[1])
     assert auth2[2]["params"] == {"radiko_session": "SESS"}
+    logout = [c for c in session.calls if "logout" in c[1]]
+    assert len(logout) == 1 and logout[0][2]["data"] == {"radiko_session": "SESS"}
+
+
+def test_radiko_premium_logs_out_even_when_stream_lookup_fails():
+    session = radiko_session(**{
+        "member/login": FakeResponse(content=b"{}", json_body={"radiko_session": "SESS", "areafree": "1"}),
+        "stream_smh_multi": FakeResponse(status_code=500),
+    })
+    config = RadikoConfig(mail="m@example.com", password="pw")
+
+    with pytest.raises(Exception):
+        with RadikoClient(config, session).open_stream("ABC"):  # type: ignore[arg-type]
+            pass
+
     assert any("logout" in c[1] for c in session.calls)
+
+
+def test_radiko_auth2_area_is_decoded_as_utf8(caplog):
+    class Latin1Response(FakeResponse):
+        @property
+        def text(self) -> str:  # requests は charset がないと ISO-8859-1 で読む
+            return self.content.decode("latin-1")
+
+    session = radiko_session(**{"/v2/api/auth2": Latin1Response(content="JP13,東京都,tokyo Japan".encode())})
+    with caplog.at_level(logging.INFO, logger="radirec.recorder"):
+        RadikoClient(RadikoConfig(), session).authorize()  # type: ignore[arg-type]
+
+    assert "JP13,東京都,tokyo Japan" in caplog.text
 
 
 def test_radiko_premium_login_failure_raises():
     session = radiko_session(**{"member/login": FakeResponse(
         status_code=401, content=b"{}", json_body={"error_message": "NG"})})
     with pytest.raises(RecordError, match="NG"):
-        RadikoClient(RadikoConfig(mail="m", password="p"), session).stream_source("TBS")  # type: ignore[arg-type]
+        with RadikoClient(RadikoConfig(mail="m", password="p"), session).open_stream("TBS"):  # type: ignore[arg-type]
+            pass
 
 
 def test_radiko_auth_failure_raises():
@@ -112,7 +146,8 @@ def test_radiko_auth_failure_raises():
 
 def test_nhk_rejects_unknown_station():
     with pytest.raises(RecordError):
-        NhkClient(NhkConfig(), radiko_session()).stream_source("TBS")  # type: ignore[arg-type]
+        with NhkClient(NhkConfig(), radiko_session()).open_stream("TBS"):  # type: ignore[arg-type]
+            pass
 
 
 class Clock:
@@ -195,3 +230,28 @@ def test_record_reports_ffmpeg_output_when_file_is_empty(tmp_path: Path):
 
     with pytest.raises(RecordError, match="音声が保存されていません: Unable to open key file"):
         make_recorder(tmp_path, runner, clock).record("JOAK", clock.now + timedelta(minutes=2), tmp_path / "d.m4a")
+
+
+@pytest.mark.parametrize("returncode", [0, 1])
+def test_record_logs_out_of_premium_only_after_ffmpeg_finishes(tmp_path: Path, returncode: int):
+    clock = Clock(datetime(2026, 12, 28, 9, 0, tzinfo=JST))
+    session = radiko_session(**{"member/login": FakeResponse(
+        content=b"{}", json_body={"radiko_session": "SESS", "areafree": "1"})})
+    logged_out_during_ffmpeg = []
+
+    def runner(cmd, **kwargs):
+        logged_out_during_ffmpeg.append(any("logout" in c[1] for c in session.calls))
+        Path(cmd[-1]).write_bytes(b"audio")
+        clock.advance(int(cmd[cmd.index("-t") + 1]))
+        return completed(returncode, "" if returncode == 0 else "dropped")
+
+    recorder = Recorder(
+        RecordingConfig(work_dir=tmp_path, max_retries=0),
+        RadikoClient(RadikoConfig(mail="m@example.com", password="pw"), session),  # type: ignore[arg-type]
+        NhkClient(NhkConfig(), session),  # type: ignore[arg-type]
+        runner=runner, now_fn=clock, sleep_fn=clock.advance,
+    )
+    recorder.record("ABC", clock.now + timedelta(minutes=2), tmp_path / "e.m4a")
+
+    assert logged_out_during_ffmpeg == [False]
+    assert len([c for c in session.calls if "logout" in c[1]]) == 1
