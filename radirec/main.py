@@ -131,9 +131,13 @@ def cmd_keyword(app: App, args: argparse.Namespace) -> int:
 
 
 def cmd_record(app: App, args: argparse.Namespace) -> int:
-    """今すぐ N 分録音（動作確認用）。番組表から番組情報を引いてタグに使う."""
+    """今すぐ N 分録音（動作確認用）。番組表から番組情報を引いてタグに使う.
+
+    他エリアの局は --area でエリアを指定すると、そのエリアの番組表から番組情報を引く。
+    """
+    area = app.service.resolve_area(args.area or "")
     now = app.service.now()
-    current = app.service.guide.find_at(args.station, now)
+    current = app.service.guide.find_at(args.station, now, area=area)
     program = Program(
         station_id=args.station,
         station_name=current.station_name if current else args.station,
@@ -241,6 +245,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("station")
     p.add_argument("minutes", type=int)
     p.add_argument("--no-upload", action="store_true")
+    _add_area_option(p)
     p.set_defaults(func=cmd_record)
 
     sub.add_parser("notify", help="明日の録音予定を Slack に送信").set_defaults(func=cmd_notify)
