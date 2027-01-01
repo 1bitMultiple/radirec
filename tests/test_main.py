@@ -81,7 +81,7 @@ def test_cli_commands(app, capsys):
 def test_cmd_record_uses_current_program_and_disables_upload(app, capsys, monkeypatch):
     monkeypatch.setattr(app.service, "now", lambda: NOW.replace(hour=9))
 
-    assert cli.cmd_record(app, Namespace(station="TBS", minutes=1, no_upload=True)) == 0
+    assert cli.cmd_record(app, Namespace(station="TBS", minutes=1, no_upload=True, area=None)) == 0
     assert app.pipeline.config.upload.enabled is False
     res = app.service.store.list_reservations(("scheduled",))[0]
     assert res.title.startswith("パンサー向井")
@@ -139,3 +139,35 @@ def test_build_app_enables_areafree_only_with_premium(tmp_path: Path):
     from radirec.service import ServiceError
     with pytest.raises(ServiceError, match="プレミアム"):
         service_for({}).resolve_area("JP27")
+
+
+def test_cmd_record_uses_program_of_given_area(config, premium_service, monkeypatch):
+    app = cli.App(config, premium_service, FakePipeline())  # type: ignore[arg-type]
+    monkeypatch.setattr(app.service, "now", lambda: NOW.replace(hour=10))
+
+    assert cli.cmd_record(app, Namespace(station="ABC", minutes=1, no_upload=True, area="大阪")) == 0
+
+    res = app.service.store.list_reservations(("scheduled",))[0]
+    assert res.title == "大阪ふらっとラジオ" and res.station_name == "ABCラジオ"
+
+
+def test_cmd_record_without_area_falls_back_to_manual_title(config, premium_service, monkeypatch):
+    app = cli.App(config, premium_service, FakePipeline())  # type: ignore[arg-type]
+    monkeypatch.setattr(app.service, "now", lambda: NOW.replace(hour=10))
+
+    assert cli.cmd_record(app, Namespace(station="ABC", minutes=1, no_upload=True, area=None)) == 0
+
+    res = app.service.store.list_reservations(("scheduled",))[0]
+    assert res.title == "ABC 手動録音"
+
+
+def test_cmd_record_other_area_requires_premium(app):
+    from radirec.service import ServiceError
+    with pytest.raises(ServiceError, match="プレミアム"):
+        cli.cmd_record(app, Namespace(station="ABC", minutes=1, no_upload=True, area="JP27"))
+    assert app.service.store.list_reservations(("scheduled",)) == ()
+
+
+def test_record_parser_accepts_area_option():
+    args = cli.build_parser().parse_args(["record", "ABC", "1", "--no-upload", "-a", "JP27"])
+    assert (args.station, args.minutes, args.no_upload, args.area) == ("ABC", 1, True, "JP27")

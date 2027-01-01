@@ -131,6 +131,7 @@ radirec cancel 12
 radirec keyword add 伊集院光
 radirec keyword list
 radirec record JOAK-FM 30          # 今すぐ 30 分録音
+radirec record ABC 1 --area JP27   # 他エリアの局（番組名をタグに使う。プレミアム会員のみ）
 radirec notify                     # 明日の録音予定を Slack に送信
 radirec idle-check                 # 再起動してよいか判定（0=可, 1=不可）
 ```
