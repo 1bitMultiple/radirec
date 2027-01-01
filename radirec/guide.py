@@ -102,27 +102,37 @@ class _CacheEntry:
 
 
 class GuideClient:
-    """番組表を日付単位で取得してキャッシュする（スレッドセーフ）."""
+    """番組表をエリア・日付単位で取得してキャッシュする（スレッドセーフ）.
+
+    area を省略したメソッドは、既定エリア（設定ファイルの radiko.area）を使う。
+    """
 
     def __init__(self, area: str, session: requests.Session | None = None) -> None:
         self._area = area
         self._session = session or requests.Session()
-        self._cache: dict[date, _CacheEntry] = {}
+        self._cache: dict[tuple[str, date], _CacheEntry] = {}
         self._lock = threading.Lock()
 
-    def fetch_day(self, day: date, now: datetime | None = None) -> tuple[Program, ...]:
+    @property
+    def area(self) -> str:
+        return self._area
+
+    def fetch_day(
+        self, day: date, now: datetime | None = None, area: str | None = None
+    ) -> tuple[Program, ...]:
         now = now or datetime.now(JST)
+        key = (area or self._area, day)
         with self._lock:
-            entry = self._cache.get(day)
+            entry = self._cache.get(key)
         if entry and now - entry.fetched_at < CACHE_TTL:
             return entry.programs
-        programs = self._download(day)
+        programs = self._download(*key)
         with self._lock:
-            self._cache = {**self._cache, day: _CacheEntry(now, programs)}
+            self._cache = {**self._cache, key: _CacheEntry(now, programs)}
         return programs
 
-    def _download(self, day: date) -> tuple[Program, ...]:
-        url = RADIKO_DATE_URL.format(day=day.strftime("%Y%m%d"), area=self._area)
+    def _download(self, area: str, day: date) -> tuple[Program, ...]:
+        url = RADIKO_DATE_URL.format(day=day.strftime("%Y%m%d"), area=area)
         try:
             res = self._session.get(url, timeout=HTTP_TIMEOUT_SEC)
             res.raise_for_status()
@@ -130,34 +140,36 @@ class GuideClient:
             raise GuideError(f"番組表の取得に失敗 ({url}): {exc}") from exc
         return parse_guide_xml(res.content)
 
-    def fetch_days(self, first: date, days: int) -> tuple[Program, ...]:
+    def fetch_days(self, first: date, days: int, area: str | None = None) -> tuple[Program, ...]:
         result: list[Program] = []
         for offset in range(days):
             day = first + timedelta(days=offset)
             try:
-                result.extend(self.fetch_day(day))
+                result.extend(self.fetch_day(day, area=area))
             except GuideError as exc:
                 # 先の日付は未公開のことがあるので警告のみ
                 logger.warning("%s の番組表を取得できません: %s", day, exc)
         return tuple(result)
 
     def programs_on(self, day: date) -> tuple[Program, ...]:
-        """カレンダー日付 day の 0:00〜24:00 に始まる番組."""
+        """カレンダー日付 day の 0:00〜24:00 に始まる番組（既定エリア）."""
         candidates = self.fetch_days(day - timedelta(days=1), 2)
         return tuple(sorted(
             (p for p in candidates if p.start.date() == day),
             key=lambda p: (p.station_id, p.start),
         ))
 
-    def find_at(self, station_id: str, moment: datetime) -> Program | None:
+    def find_at(
+        self, station_id: str, moment: datetime, area: str | None = None
+    ) -> Program | None:
         """指定局で moment に放送中の番組."""
-        for program in self.fetch_day(broadcast_day(moment)):
+        for program in self.fetch_day(broadcast_day(moment), area=area):
             if program.station_id == station_id and program.start <= moment < program.end:
                 return program
         return None
 
-    def stations(self, day: date) -> tuple[tuple[str, str], ...]:
-        return unique_stations(self.fetch_day(day))
+    def stations(self, day: date, area: str | None = None) -> tuple[tuple[str, str], ...]:
+        return unique_stations(self.fetch_day(day, area=area))
 
 
 def unique_stations(programs: Iterable[Program]) -> tuple[tuple[str, str], ...]:

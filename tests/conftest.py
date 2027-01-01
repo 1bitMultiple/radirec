@@ -17,6 +17,7 @@ from radirec.store import Store
 
 FIXTURES = Path(__file__).parent / "fixtures"
 GUIDE_XML = (FIXTURES / "guide_20261228.xml").read_bytes()
+GUIDE_XML_JP27 = (FIXTURES / "guide_20261228_JP27.xml").read_bytes()
 NOW = datetime(2026, 12, 28, 7, 0, tzinfo=JST)
 
 
@@ -43,7 +44,12 @@ class FakeSession:
     """URL に含まれる文字列で応答を切り替えるセッション."""
 
     def __init__(self, routes: dict[str, FakeResponse] | None = None) -> None:
-        self.routes = {"/v3/program/date/20261228/": FakeResponse(content=GUIDE_XML), **(routes or {})}
+        # 先に登録したキーが優先（エリア別の番組表を既定の番組表より先に照合する）
+        self.routes = {
+            "/v3/program/date/20261228/JP27.xml": FakeResponse(content=GUIDE_XML_JP27),
+            **(routes or {}),
+        }
+        self.routes.setdefault("/v3/program/date/20261228/", FakeResponse(content=GUIDE_XML))
         self.calls: list[tuple[str, str, dict[str, Any]]] = []
 
     def _match(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
@@ -92,6 +98,11 @@ def guide(fake_session: FakeSession) -> GuideClient:
 @pytest.fixture
 def service(store: Store, guide: GuideClient) -> RadirecService:
     return RadirecService(store, guide, guide_days=2, now_fn=lambda: NOW)
+
+
+@pytest.fixture
+def premium_service(store: Store, guide: GuideClient) -> RadirecService:
+    return RadirecService(store, guide, guide_days=2, now_fn=lambda: NOW, areafree=True)
 
 
 @pytest.fixture

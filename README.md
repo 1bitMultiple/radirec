@@ -11,6 +11,7 @@ Raspberry Pi での常駐運用を想定しており、Slack から番組表の�
 - **保存**: rclone で Google ドライブへ移動。失敗したファイルはローカルに残し自動で再送
 - **自動予約**: キーワード（番組名・出演者・番組タグの部分一致、局の限定も可）で 1 週間先まで自動予約
 - **Slack 操作**: 番組表・検索・予約・取消・キーワード管理。毎日決まった時刻に翌日の録音予定を通知
+- **他エリアの番組表**: radiko プレミアム会員なら、全国のエリア（JP1〜JP47）の番組表を見て予約できる
 - **安定運用**: 再起動で中断した録音・アップロードの復旧、録音していない時間帯だけのメンテナンス再起動
 
 ## 必要なもの
@@ -87,16 +88,34 @@ journalctl -u radirec@$USER -f
 
 | コマンド | 内容 |
 |---|---|
-| `/radirec guide <局> [日付]` | 番組表（各番組に［録音予約］ボタン） |
-| `/radirec search <語> [局]` | 1 週間分の番組を検索 |
-| `/radirec rec <局> <日付> <時刻>` | 指定時刻に放送中の番組を予約（例: `rec LFR 明日 25:00`） |
+| `/radirec guide <局> [日付] [エリア]` | 番組表（各番組に［録音予約］ボタン） |
+| `/radirec search <語> [局] [エリア]` | 1 週間分の番組を検索 |
+| `/radirec rec <局> <日付> <時刻> [エリア]` | 指定時刻に放送中の番組を予約（例: `rec LFR 明日 25:00`） |
 | `/radirec list` | 録音予定（各予約に［取消］ボタン） |
 | `/radirec cancel <予約ID>` | 予約の取消 |
 | `/radirec kw add <語> [局]` / `kw del <ID>` / `kw list` | 自動録音キーワード |
 | `/radirec tomorrow` | 明日の録音予定 |
-| `/radirec stations` | 放送局 ID 一覧 |
+| `/radirec stations [エリア]` | 放送局 ID 一覧 |
+| `/radirec areas` | エリア ID 一覧 |
 
 日付は `今日` `明日` `あさって` `+3` `1230` `12/30` `20261230` の形式で指定できます。空白を含む語は `"..."` で囲みます。
+
+### 他エリアの番組表（radiko プレミアム会員）
+
+設定ファイルの `[radiko]` に `mail` と `password` を設定すると、最後の引数でエリアを指定できます。
+エリアは `JP27`・`大阪`・`大阪府` のどれでも指定できます。省略すると `[radiko] area` のエリアを使います。
+
+```
+/radirec stations 大阪
+/radirec guide ABC 明日 JP27
+/radirec search 伊集院 MBS 大阪
+/radirec rec ABC 明日 25:00 JP27
+```
+
+- 他エリアの番組表から出した［録音予約］ボタンで予約でき、エリアフリーの配信から録音します。
+- プレミアム会員の設定がないときに他エリアを指定すると、エラーメッセージを返します。
+- 引数が検索語だけのとき（例: `search 大阪`）は、エリアではなく検索語として扱います。
+- キーワードによる自動予約の対象は、`[radiko] area` のエリアの番組だけです。
 
 ### CLI
 
@@ -104,6 +123,9 @@ journalctl -u radirec@$USER -f
 radirec guide TBS 明日
 radirec search 伊集院
 radirec reserve TBS 明日 0100
+radirec guide ABC 明日 --area JP27   # 他エリア（-a 大阪 でも可。プレミアム会員のみ）
+radirec stations -a 大阪
+radirec areas
 radirec list
 radirec cancel 12
 radirec keyword add 伊集院光

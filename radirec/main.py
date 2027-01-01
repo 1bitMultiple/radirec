@@ -13,6 +13,7 @@ from types import FrameType
 
 import requests
 
+from radirec.areas import AREAS
 from radirec.config import Config, ConfigError, load_config
 from radirec.formatting import keyword_line, program_line, reservation_line
 from radirec.guide import GuideClient, GuideError
@@ -38,7 +39,7 @@ def build_app(config: Config) -> App:
     session = requests.Session()
     store = Store(config.db_path)
     guide = GuideClient(config.radiko.area, session)
-    service = RadirecService(store, guide, config.guide_days)
+    service = RadirecService(store, guide, config.guide_days, areafree=config.radiko.has_premium)
     recorder = Recorder(
         config.recording,
         RadikoClient(config.radiko, session),
@@ -77,17 +78,29 @@ def cmd_run(app: App, _args: argparse.Namespace) -> int:
 
 
 def cmd_guide(app: App, args: argparse.Namespace) -> int:
-    _print_programs(app.service.guide_for(args.station, args.day))
+    _print_programs(app.service.guide_for(args.station, args.day, args.area or ""))
     return 0
 
 
 def cmd_search(app: App, args: argparse.Namespace) -> int:
-    _print_programs(app.service.search(args.word, args.station or ""))
+    _print_programs(app.service.search(args.word, args.station or "", args.area or ""))
+    return 0
+
+
+def cmd_stations(app: App, args: argparse.Namespace) -> int:
+    for station_id, name in app.service.stations(args.area or ""):
+        print(f"{station_id}\t{name}")
+    return 0
+
+
+def cmd_areas(app: App, _args: argparse.Namespace) -> int:
+    for area, name in AREAS.items():
+        print(f"{area}\t{name}")
     return 0
 
 
 def cmd_reserve(app: App, args: argparse.Namespace) -> int:
-    res, is_new = app.service.reserve_at(args.station, args.day, args.time)
+    res, is_new = app.service.reserve_at(args.station, args.day, args.time, args.area or "")
     print(("予約しました: " if is_new else "予約済み: ") + reservation_line(res))
     return 0
 
@@ -172,6 +185,13 @@ def _print_programs(programs: tuple[Program, ...]) -> None:
         print(program_line(p))
 
 
+def _add_area_option(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "-a", "--area",
+        help="エリア（JP27 や 大阪）。省略時は設定ファイルのエリア。他エリアはプレミアム会員のみ",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="radirec", description="radiko / らじる★らじる 自動録音")
     parser.add_argument("-c", "--config", help="設定ファイルのパス")
@@ -183,18 +203,27 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("guide", help="番組表")
     p.add_argument("station")
     p.add_argument("day", nargs="?", default="今日")
+    _add_area_option(p)
     p.set_defaults(func=cmd_guide)
 
     p = sub.add_parser("search", help="番組検索")
     p.add_argument("word")
     p.add_argument("station", nargs="?")
+    _add_area_option(p)
     p.set_defaults(func=cmd_search)
 
     p = sub.add_parser("reserve", help="指定時刻の番組を予約")
     p.add_argument("station")
     p.add_argument("day")
     p.add_argument("time")
+    _add_area_option(p)
     p.set_defaults(func=cmd_reserve)
+
+    p = sub.add_parser("stations", help="放送局ID一覧")
+    _add_area_option(p)
+    p.set_defaults(func=cmd_stations)
+
+    sub.add_parser("areas", help="エリアID一覧").set_defaults(func=cmd_areas)
 
     sub.add_parser("list", help="録音予定").set_defaults(func=cmd_list)
 

@@ -61,9 +61,9 @@ def test_load_config_reports_toml_error(tmp_path: Path):
 
 
 def test_cli_commands(app, capsys):
-    assert cli.cmd_guide(app, Namespace(station="TBS", day="今日")) == 0
-    assert cli.cmd_search(app, Namespace(word="ふらっと", station=None)) == 0
-    assert cli.cmd_reserve(app, Namespace(station="TBS", day="今日", time="0900")) == 0
+    assert cli.cmd_guide(app, Namespace(station="TBS", day="今日", area=None)) == 0
+    assert cli.cmd_search(app, Namespace(word="ふらっと", station=None, area=None)) == 0
+    assert cli.cmd_reserve(app, Namespace(station="TBS", day="今日", time="0900", area=None)) == 0
     assert cli.cmd_list(app, Namespace()) == 0
     out = capsys.readouterr().out
     assert "パンサー向井" in out and "予約しました" in out
@@ -105,3 +105,37 @@ def test_idle_check_blocks_when_recording_is_near(app, capsys, monkeypatch):
     assert cli.cmd_idle_check(app, args) == 1
     assert "再起動できません" in capsys.readouterr().out
     assert len(notified) == 1
+
+
+def test_cli_area_options(config, premium_service, capsys):
+    app = cli.App(config, premium_service, FakePipeline())  # type: ignore[arg-type]
+
+    assert cli.cmd_guide(app, Namespace(station="ABC", day="今日", area="大阪")) == 0
+    assert cli.cmd_search(app, Namespace(word="ふらっと", station=None, area="JP27")) == 0
+    assert cli.cmd_reserve(app, Namespace(station="ABC", day="今日", time="1000", area="JP27")) == 0
+    assert cli.cmd_stations(app, Namespace(area="JP27")) == 0
+    assert cli.cmd_areas(app, Namespace()) == 0
+    out = capsys.readouterr().out
+    assert "おはようパーソナリティ" in out and "予約しました" in out
+    assert "ABC\tABCラジオ" in out and "JP27\t大阪" in out
+
+
+def test_cli_parser_accepts_area_option():
+    parser = cli.build_parser()
+    assert parser.parse_args(["guide", "ABC", "明日", "--area", "JP27"]).area == "JP27"
+    assert parser.parse_args(["search", "伊集院", "-a", "大阪"]).area == "大阪"
+    assert parser.parse_args(["reserve", "ABC", "明日", "2500", "--area", "JP27"]).area == "JP27"
+    assert parser.parse_args(["stations"]).area is None
+    assert parser.parse_args(["areas"]).func is cli.cmd_areas
+
+
+def test_build_app_enables_areafree_only_with_premium(tmp_path: Path):
+    def service_for(radiko: dict[str, str]):
+        from radirec.config import parse_config
+        config = parse_config({"radiko": radiko, "storage": {"db_path": str(tmp_path / "a.db")}})
+        return cli.build_app(config).service
+
+    assert service_for({"mail": "a@example.com", "password": "x"}).resolve_area("JP27") == "JP27"
+    from radirec.service import ServiceError
+    with pytest.raises(ServiceError, match="プレミアム"):
+        service_for({}).resolve_area("JP27")

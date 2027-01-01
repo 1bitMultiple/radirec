@@ -7,6 +7,7 @@ import re
 from datetime import date, datetime, timedelta
 from typing import Callable
 
+from radirec.areas import area_name, resolve_area
 from radirec.guide import GuideClient, broadcast_day
 from radirec.matching import find_matches, search
 from radirec.models import (
@@ -69,11 +70,13 @@ class RadirecService:
         guide: GuideClient,
         guide_days: int = 7,
         now_fn: Callable[[], datetime] = lambda: datetime.now(JST),
+        areafree: bool = False,
     ) -> None:
         self.store = store
         self.guide = guide
         self._guide_days = guide_days
         self._now = now_fn
+        self._areafree = areafree
 
     def now(self) -> datetime:
         return self._now()
@@ -81,13 +84,28 @@ class RadirecService:
     def today(self) -> date:
         return self._now().date()
 
-    def _upcoming_programs(self) -> tuple[Program, ...]:
-        first = broadcast_day(self._now())
-        return self.guide.fetch_days(first, self._guide_days)
+    def resolve_area(self, text: str) -> str:
+        """エリア指定を JP 形式にする。空なら既定エリア。他エリアはプレミアム設定が必要."""
+        if not text.strip():
+            return self.guide.area
+        try:
+            area = resolve_area(text)
+        except ValueError as exc:
+            raise ServiceError(str(exc)) from exc
+        if area != self.guide.area and not self._areafree:
+            raise ServiceError(
+                f"他のエリア（{area_name(area)} {area}）を使うには radiko プレミアム会員の設定"
+                "（config.toml の [radiko] mail / password）が必要です"
+            )
+        return area
 
-    def _station_id(self, text: str) -> str:
+    def _upcoming_programs(self, area: str | None = None) -> tuple[Program, ...]:
+        first = broadcast_day(self._now())
+        return self.guide.fetch_days(first, self._guide_days, area=area)
+
+    def _station_id(self, text: str, area: str | None = None) -> str:
         wanted = text.strip()
-        stations = self.guide.stations(broadcast_day(self._now()))
+        stations = self.guide.stations(broadcast_day(self._now()), area=area)
         for sid, name in stations:
             if wanted.upper() == sid.upper() or wanted == name:
                 return sid
@@ -97,29 +115,37 @@ class RadirecService:
         ids = ", ".join(sid for sid, _ in stations)
         raise ServiceError(f"放送局が見つかりません: {text}（局ID: {ids}）")
 
-    def stations(self) -> tuple[tuple[str, str], ...]:
-        return self.guide.stations(broadcast_day(self._now()))
+    def stations(self, area_text: str = "") -> tuple[tuple[str, str], ...]:
+        area = self.resolve_area(area_text)
+        return self.guide.stations(broadcast_day(self._now()), area=area)
 
-    def guide_for(self, station: str, day_text: str = "今日") -> tuple[Program, ...]:
-        station_id = self._station_id(station)
+    def guide_for(
+        self, station: str, day_text: str = "今日", area_text: str = ""
+    ) -> tuple[Program, ...]:
+        area = self.resolve_area(area_text)
+        station_id = self._station_id(station, area)
         day = parse_day(day_text, self.today())
-        return tuple(p for p in self.guide.fetch_day(day) if p.station_id == station_id)
+        return tuple(p for p in self.guide.fetch_day(day, area=area) if p.station_id == station_id)
 
-    def search(self, word: str, station: str = "") -> tuple[Program, ...]:
+    def search(self, word: str, station: str = "", area_text: str = "") -> tuple[Program, ...]:
         if not word.strip():
             raise ServiceError("検索語を指定してください")
-        station_id = self._station_id(station) if station else ""
-        return search(self._upcoming_programs(), word, self._now(), station_id)
+        area = self.resolve_area(area_text)
+        station_id = self._station_id(station, area) if station else ""
+        return search(self._upcoming_programs(area), word, self._now(), station_id)
 
     def reserve_program(self, program: Program) -> tuple[Reservation, bool]:
         if program.end <= self._now():
             raise ServiceError(f"放送が終了しています: {program.title}")
         return self.store.add_reservation(program, SOURCE_MANUAL)
 
-    def reserve_by_start(self, station_id: str, start_iso: str) -> tuple[Reservation, bool]:
+    def reserve_by_start(
+        self, station_id: str, start_iso: str, area_text: str = ""
+    ) -> tuple[Reservation, bool]:
+        area = self.resolve_area(area_text)
         start = datetime.fromisoformat(start_iso)
         program = next(
-            (p for p in self.guide.fetch_day(broadcast_day(start))
+            (p for p in self.guide.fetch_day(broadcast_day(start), area=area)
              if p.station_id == station_id and p.start == start),
             None,
         )
@@ -127,15 +153,18 @@ class RadirecService:
             raise ServiceError("番組表に該当番組が見つかりません（番組表が更新された可能性があります）")
         return self.reserve_program(program)
 
-    def reserve_at(self, station: str, day_text: str, hhmm: str) -> tuple[Reservation, bool]:
-        station_id = self._station_id(station)
+    def reserve_at(
+        self, station: str, day_text: str, hhmm: str, area_text: str = ""
+    ) -> tuple[Reservation, bool]:
+        area = self.resolve_area(area_text)
+        station_id = self._station_id(station, area)
         day = parse_day(day_text, self.today())
         hour, minute = parse_hhmm(hhmm)
         # 25:30 のような深夜表記にも対応
         moment = datetime(day.year, day.month, day.day, tzinfo=JST) + timedelta(
             hours=hour, minutes=minute
         )
-        program = self.guide.find_at(station_id, moment)
+        program = self.guide.find_at(station_id, moment, area=area)
         if program is None:
             raise ServiceError(f"{station_id} の {moment:%m/%d %H:%M} に番組が見つかりません")
         return self.reserve_program(program)

@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<radiko>
+	<stations>
+		<station id="ABC">
+		<name>ABCラジオ</name>
+			<progs>
+				<date>20261228</date>
+				<prog id="27000001" ft="20261228050000" to="20261228090000" ftl="0500" tol="0900" dur="14400">
+					<title>おはようパーソナリティ</title>
+					<pfm>小縣裕介</pfm>
+					<desc />
+					<info>大阪の朝の番組</info>
+					<img>https://example.com/abc1.png</img>
+				</prog>
+				<prog id="27000002" ft="20261228090000" to="20261228120000" ftl="0900" tol="1200" dur="10800">
+					<title>大阪ふらっとラジオ</title>
+					<pfm>テスト出演者</pfm>
+					<desc />
+					<info />
+					<img />
+				</prog>
+			</progs>
+		</station>
+	</stations>
+</radiko>

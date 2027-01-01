@@ -36,13 +36,15 @@ def keyword_line(k: Keyword) -> str:
     return f"[{k.id}] {k.word}（{scope}）"
 
 
-def reserve_value(p: Program) -> str:
-    return json.dumps({"s": p.station_id, "t": p.start.isoformat()})
+def reserve_value(p: Program, area: str = "") -> str:
+    data = {"s": p.station_id, "t": p.start.isoformat()}
+    return json.dumps({**data, "a": area} if area else data)
 
 
-def parse_reserve_value(value: str) -> tuple[str, str]:
+def parse_reserve_value(value: str) -> tuple[str, str, str]:
+    """(局ID, 開始時刻, エリア)。エリアのない旧形式のボタンは既定エリア（空文字）."""
     data = json.loads(value)
-    return str(data["s"]), str(data["t"])
+    return str(data["s"]), str(data["t"]), str(data.get("a", ""))
 
 
 def _section(text: str, button: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -65,7 +67,9 @@ def _button(label: str, action_id: str, value: str, style: str | None = None) ->
 
 
 def program_blocks(
-    programs: Sequence[Program], reserved: frozenset[tuple[str, str]] = frozenset()
+    programs: Sequence[Program],
+    reserved: frozenset[tuple[str, str]] = frozenset(),
+    area: str = "",
 ) -> list[dict[str, Any]]:
     blocks = []
     for p in programs:
@@ -73,7 +77,7 @@ def program_blocks(
         if key in reserved:
             blocks.append(_section(f"✅ {program_line(p)}"))
         else:
-            blocks.append(_section(program_line(p), _button("録音予約", ACTION_RESERVE, reserve_value(p))))
+            blocks.append(_section(program_line(p), _button("録音予約", ACTION_RESERVE, reserve_value(p, area))))
     return blocks
 
 

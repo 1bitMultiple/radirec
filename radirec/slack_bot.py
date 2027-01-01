@@ -10,6 +10,7 @@ from typing import Any, Callable
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
+from radirec.areas import AREAS, area_name, is_area_token
 from radirec.config import SlackConfig
 from radirec.formatting import (
     ACTION_CANCEL,
@@ -33,15 +34,17 @@ COMMAND = "/radirec"
 MAX_SEARCH_RESULTS = 80
 
 HELP_TEXT = """*radirec の使い方*
-`/radirec guide <局> [日付]` 番組表（例: `guide TBS 明日`, `guide JOAK-FM 1230`）
-`/radirec search <語> [局]` 1週間分の番組をタイトル・出演者・タグで検索
-`/radirec rec <局> <日付> <時刻>` 指定時刻に放送中の番組を予約（例: `rec LFR 明日 25:00`）
+`/radirec guide <局> [日付] [エリア]` 番組表（例: `guide TBS 明日`, `guide ABC 明日 大阪`）
+`/radirec search <語> [局] [エリア]` 1週間分の番組をタイトル・出演者・タグで検索
+`/radirec rec <局> <日付> <時刻> [エリア]` 指定時刻に放送中の番組を予約（例: `rec LFR 明日 25:00`）
 `/radirec list` 録音予定の一覧
 `/radirec tomorrow` 明日の録音予定
 `/radirec cancel <予約ID>` 予約の取消
 `/radirec kw list` / `kw add <語> [局]` / `kw del <ID>` 自動録音キーワード
-`/radirec stations` 放送局ID一覧
-日付: 今日, 明日, あさって, +3, 1230, 12/30, 20261230 　空白を含む語は "..." で囲む"""
+`/radirec stations [エリア]` 放送局ID一覧
+`/radirec areas` エリアID一覧
+日付: 今日, 明日, あさって, +3, 1230, 12/30, 20261230 　空白を含む語は "..." で囲む
+エリア: JP27 や 大阪 のように指定（省略時は設定ファイルのエリア。他エリアは radiko プレミアム会員のみ）"""
 
 
 @dataclass(frozen=True)
@@ -50,7 +53,25 @@ class Reply:
     blocks: list[dict[str, Any]] | None = field(default=None)
 
 
-def _program_replies(header: str, programs: tuple[Program, ...], service: RadirecService) -> list[Reply]:
+def _split_area(args: list[str], required: int) -> tuple[list[str], str]:
+    """必須引数より多いとき、最後の引数がエリア指定ならそれを切り出す."""
+    if len(args) > required and is_area_token(args[-1]):
+        return args[:-1], args[-1]
+    return args, ""
+
+
+def _resolve_area(service: RadirecService, area_text: str) -> str:
+    """エリア指定があれば JP 形式に、なければ空文字（既定エリア）."""
+    return service.resolve_area(area_text) if area_text else ""
+
+
+def _area_suffix(area: str) -> str:
+    return f"（{area_name(area)} {area}）" if area else ""
+
+
+def _program_replies(
+    header: str, programs: tuple[Program, ...], service: RadirecService, area: str = ""
+) -> list[Reply]:
     if not programs:
         return [Reply(f"{header}: 該当する番組はありません")]
     reserved = frozenset(
@@ -58,31 +79,37 @@ def _program_replies(header: str, programs: tuple[Program, ...], service: Radire
     )
     return [
         Reply(header, chunk)
-        for chunk in chunk_blocks(header, program_blocks(programs, reserved))
+        for chunk in chunk_blocks(header, program_blocks(programs, reserved, area))
     ]
 
 
 def _cmd_guide(service: RadirecService, args: list[str]) -> list[Reply]:
+    args, area_text = _split_area(args, 1)
     if not args:
         raise ServiceError("局を指定してください（例: `guide TBS 明日`）")
-    programs = service.guide_for(args[0], args[1] if len(args) > 1 else "今日")
-    return _program_replies(f"番組表 {args[0]} {args[1] if len(args) > 1 else '今日'}", programs, service)
+    area = _resolve_area(service, area_text)
+    day_text = args[1] if len(args) > 1 else "今日"
+    programs = service.guide_for(args[0], day_text, area)
+    return _program_replies(f"番組表 {args[0]} {day_text}{_area_suffix(area)}", programs, service, area)
 
 
 def _cmd_search(service: RadirecService, args: list[str]) -> list[Reply]:
+    args, area_text = _split_area(args, 1)
     if not args:
         raise ServiceError("検索語を指定してください")
-    programs = service.search(args[0], args[1] if len(args) > 1 else "")
-    header = f"「{args[0]}」の検索結果 {len(programs)} 件"
+    area = _resolve_area(service, area_text)
+    programs = service.search(args[0], args[1] if len(args) > 1 else "", area)
+    header = f"「{args[0]}」の検索結果 {len(programs)} 件{_area_suffix(area)}"
     if len(programs) > MAX_SEARCH_RESULTS:
         header += f"（先頭 {MAX_SEARCH_RESULTS} 件を表示）"
-    return _program_replies(header, programs[:MAX_SEARCH_RESULTS], service)
+    return _program_replies(header, programs[:MAX_SEARCH_RESULTS], service, area)
 
 
 def _cmd_rec(service: RadirecService, args: list[str]) -> list[Reply]:
+    args, area_text = _split_area(args, 3)
     if len(args) < 3:
-        raise ServiceError("`rec <局> <日付> <時刻>` の形式で指定してください")
-    res, is_new = service.reserve_at(args[0], args[1], args[2])
+        raise ServiceError("`rec <局> <日付> <時刻> [エリア]` の形式で指定してください")
+    res, is_new = service.reserve_at(args[0], args[1], args[2], area_text)
     prefix = "予約しました" if is_new else "すでに予約済みです"
     return [Reply(f":ok_hand: {prefix}\n{reservation_line(res)}")]
 
@@ -121,7 +148,15 @@ def _cmd_keyword(service: RadirecService, args: list[str]) -> list[Reply]:
 
 
 def _cmd_stations(service: RadirecService, args: list[str]) -> list[Reply]:
-    return [Reply("*放送局*\n" + "\n".join(f"`{sid}` {name}" for sid, name in service.stations()))]
+    area = _resolve_area(service, args[0] if args else "")
+    stations = service.stations(area)
+    header = f"*放送局*{_area_suffix(area)}"
+    return [Reply(header + "\n" + "\n".join(f"`{sid}` {name}" for sid, name in stations))]
+
+
+def _cmd_areas(service: RadirecService, args: list[str]) -> list[Reply]:
+    lines = "\n".join(f"`{area}` {name}" for area, name in AREAS.items())
+    return [Reply(f"*エリアID*（現在の既定: `{service.guide.area}`）\n{lines}")]
 
 
 def _cmd_tomorrow(service: RadirecService, args: list[str]) -> list[Reply]:
@@ -137,6 +172,7 @@ COMMANDS: dict[str, Callable[[RadirecService, list[str]], list[Reply]]] = {
     "kw": _cmd_keyword,
     "keyword": _cmd_keyword,
     "stations": _cmd_stations,
+    "areas": _cmd_areas,
     "tomorrow": _cmd_tomorrow,
 }
 
@@ -162,8 +198,8 @@ def handle_command(service: RadirecService, text: str) -> list[Reply]:
 
 def handle_reserve_action(service: RadirecService, value: str) -> Reply:
     try:
-        station_id, start_iso = parse_reserve_value(value)
-        res, is_new = service.reserve_by_start(station_id, start_iso)
+        station_id, start_iso, area = parse_reserve_value(value)
+        res, is_new = service.reserve_by_start(station_id, start_iso, area)
     except ServiceError as exc:
         return Reply(f":warning: {exc}")
     except (ValueError, KeyError) as exc:
